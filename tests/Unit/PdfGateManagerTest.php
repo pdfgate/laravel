@@ -6,6 +6,7 @@ namespace PdfGate\Laravel\Tests\Unit;
 
 use Illuminate\Support\Facades\Storage;
 use PdfGate\Dto\PdfGateDocumentMetadata;
+use PdfGate\Dto\PdfGateEnvelope;
 use PdfGate\Dto\PdfGateRecipient;
 use PdfGate\Http\HttpResponse;
 use PdfGate\Laravel\Facades\PdfGate;
@@ -64,6 +65,48 @@ final class PdfGateManagerTest extends TestCase
         $this->assertSame('https://api-sandbox.pdfgate.com/recipient/rec_1/signature', $this->transport->requests[1]->getUrl());
         $this->assertSame('DELETE', $this->transport->requests[2]->getMethod());
         $this->assertSame('https://api-sandbox.pdfgate.com/recipient/rec_1', $this->transport->requests[2]->getUrl());
+    }
+
+    public function testFacadeForwardsChangeEnvelopeRecipient(): void
+    {
+        $this->transport->queueJson([
+            'id' => 'env_1',
+            'status' => 'in_progress',
+            'createdAt' => '2026-12-21T12:00:00.000Z',
+            'documents' => [
+                [
+                    'sourceDocumentId' => 'doc_1',
+                    'status' => 'pending',
+                    'recipients' => [
+                        ['recipientId' => 'rec_2', 'email' => 'maria@example.com', 'status' => 'pending', 'fields' => []],
+                    ],
+                ],
+            ],
+        ], 201);
+        $this->transport->queueJson([
+            'id' => 'env_1',
+            'status' => 'in_progress',
+            'createdAt' => '2026-12-21T12:00:00.000Z',
+            'documents' => [],
+        ], 201);
+
+        $envelope = PdfGate::changeEnvelopeRecipient('env_1', [
+            'recipientId' => 'rec_1',
+            'documentIds' => ['doc_1'],
+            'newRecipientId' => 'rec_2',
+        ]);
+        PdfGate::changeEnvelopeRecipient('env_1', ['recipientId' => 'rec_1', 'newRecipientId' => 'rec_2']);
+
+        $this->assertInstanceOf(PdfGateEnvelope::class, $envelope);
+        $this->assertSame('rec_2', $envelope->getDocuments()[0]->getRecipients()[0]->getRecipientId());
+        $this->assertCount(2, $this->transport->requests);
+        $this->assertSame('POST', $this->transport->requests[0]->getMethod());
+        $this->assertSame('https://api-sandbox.pdfgate.com/envelope/env_1/change-recipient', $this->transport->requests[0]->getUrl());
+        $this->assertSame(
+            ['recipientId' => 'rec_1', 'documentIds' => ['doc_1'], 'newRecipientId' => 'rec_2'],
+            $this->transport->requests[0]->getJsonBody()
+        );
+        $this->assertSame(['recipientId' => 'rec_1', 'newRecipientId' => 'rec_2'], $this->transport->requests[1]->getJsonBody());
     }
 
     public function testDownloadStreamsPdfAsAttachment(): void

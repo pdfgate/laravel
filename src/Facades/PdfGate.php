@@ -18,6 +18,7 @@ use PdfGate\Laravel\PdfGateManager;
  * @phpstan-import-type GetDocumentQueryPayload from \PdfGate\Type\Types
  * @phpstan-import-type CreateEnvelopeRequestPayload from \PdfGate\Type\Types
  * @phpstan-import-type CreateEmbedLinkRequestPayload from \PdfGate\Type\Types
+ * @phpstan-import-type ChangeEnvelopeRecipientRequestPayload from \PdfGate\Type\Types
  * @phpstan-import-type CreateRecipientRequestPayload from \PdfGate\Type\Types
  * @phpstan-import-type UpdateRecipientRequestPayload from \PdfGate\Type\Types
  * @phpstan-import-type AddFormFieldsRequestPayload from \PdfGate\Type\Types
@@ -44,6 +45,7 @@ use PdfGate\Laravel\PdfGateManager;
  * @method static \PdfGate\Dto\PdfGateEnvelope voidEnvelope(string $envelopeId, ?string $reason = null)
  * @method static void deleteEnvelope(string $envelopeId)
  * @method static \PdfGate\Dto\EmbedLinkResponse createEmbedLink(string $envelopeId, CreateEmbedLinkRequestPayload $request)
+ * @method static \PdfGate\Dto\PdfGateEnvelope changeEnvelopeRecipient(string $envelopeId, ChangeEnvelopeRecipientRequestPayload $request)
  * @method static \PdfGate\Dto\PdfGateRecipient createRecipient(CreateRecipientRequestPayload $request)
  * @method static list<\PdfGate\Dto\PdfGateRecipient> listRecipients(string $email)
  * @method static \PdfGate\Dto\PdfGateRecipient getRecipient(string $recipientId)

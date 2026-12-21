@@ -10,6 +10,7 @@ use PdfGate\Laravel\Events\EnvelopeDeleted;
 use PdfGate\Laravel\Events\EnvelopeDocumentCompleted;
 use PdfGate\Laravel\Events\EnvelopeExpired;
 use PdfGate\Laravel\Events\EnvelopeRecipientActivated;
+use PdfGate\Laravel\Events\EnvelopeRecipientChanged;
 use PdfGate\Laravel\Events\EnvelopeRecipientSigned;
 use PdfGate\Laravel\Events\EnvelopeSent;
 use PdfGate\Laravel\Events\EnvelopeVoided;
@@ -31,6 +32,7 @@ final class WebhookEventMap
         WebhookEventType::ENVELOPE_DELETED => EnvelopeDeleted::class,
         WebhookEventType::ENVELOPE_RECIPIENT_SIGNED => EnvelopeRecipientSigned::class,
         WebhookEventType::ENVELOPE_RECIPIENT_ACTIVATED => EnvelopeRecipientActivated::class,
+        WebhookEventType::ENVELOPE_RECIPIENT_CHANGED => EnvelopeRecipientChanged::class,
         WebhookEventType::ENVELOPE_DOCUMENT_COMPLETED => EnvelopeDocumentCompleted::class,
         WebhookEventType::RECIPIENT_SIGNATURE_ENROLLED => RecipientSignatureEnrolled::class,
         WebhookEventType::RECIPIENT_SIGNATURE_REVOKED => RecipientSignatureRevoked::class,

@@ -7,6 +7,7 @@ namespace PdfGate\Laravel\Tests\Unit;
 use Illuminate\Support\Facades\Event;
 use PdfGate\Exception\InvalidConfigurationException;
 use PdfGate\Laravel\Events\EnvelopeCompleted;
+use PdfGate\Laravel\Events\EnvelopeRecipientChanged;
 use PdfGate\Laravel\Events\EnvelopeRecipientSigned;
 use PdfGate\Laravel\Events\RecipientSignatureEnrolled;
 use PdfGate\Laravel\Events\RecipientSignatureRevoked;
@@ -57,6 +58,24 @@ final class WebhookTest extends TestCase
             ->assertNoContent();
 
         Event::assertDispatched(RecipientSignatureRevoked::class);
+    }
+
+    public function testEnvelopeRecipientChangedDispatchesTypedEvent(): void
+    {
+        Event::fake();
+        $data = ['sourceDocumentId' => 'doc_1', 'newRecipientId' => 'rec_2', 'previousRecipientId' => 'rec_1'];
+        $body = (string) json_encode($this->webhookBody('envelope.recipient.changed', $data));
+
+        $this->call('POST', '/pdfgate/webhook', [], [], [], $this->headers($this->signature($body)), $body)
+            ->assertNoContent();
+
+        Event::assertDispatched(EnvelopeRecipientChanged::class, static function (EnvelopeRecipientChanged $event) use ($data): bool {
+            return $event->payload->type === 'envelope.recipient.changed'
+                && $event->payload->resourceKind === 'envelope'
+                && $event->payload->resourceId === 'env_1'
+                && $event->payload->data === $data;
+        });
+        Event::assertNotDispatched(EnvelopeRecipientSigned::class);
     }
 
     public function testUnknownEventTypeDispatchesOnlyGenericEvent(): void
