@@ -133,6 +133,22 @@ PdfGate::deleteRecipient($recipient->getId());          // refused while a signa
 
 Set `sendSignedCopy` on a recipient to control whether they are emailed the signed document when the document completes. It defaults to true for recipients who sign through the emailed signing link and false for embedded and automatic signing recipients.
 
+### Change an envelope recipient
+
+Replace a recipient who has not signed with another recipient, on an envelope in `created` or `in_progress` status. A recipient who has signed a document cannot be changed on that document. The new recipient is an existing recipient and must be different from the one being replaced, so create a new person with `createRecipient()` first. The new recipient keeps the role, fields and signing order of the previous one.
+
+```php
+$newRecipient = PdfGate::createRecipient(['email' => 'maria@example.com', 'name' => 'Maria Jones']);
+
+$envelope = PdfGate::changeEnvelopeRecipient($envelope->getId(), [
+    'recipientId' => $recipientId, // the recipient to replace
+    'newRecipientId' => $newRecipient->getId(),
+    'documentIds' => [$document->getId()], // optional
+]);
+```
+
+Without `documentIds` the change applies to every document of the envelope that the recipient has not signed. The change applies to all of the documents or to none. An embedded recipient stays embedded, and embed links created before the change stop working, so always create a new link with `createEmbedLink()` and the `recipientId` of the new recipient. Each changed document triggers the `envelope.recipient.changed` webhook event, dispatched as `EnvelopeRecipientChanged` with `sourceDocumentId`, `newRecipientId` and `previousRecipientId` in the payload data.
+
 ### Dependency injection
 
 The SDK client is bound as a singleton, so you can inject it instead of using the facade:
@@ -168,6 +184,7 @@ A verified delivery dispatches `PdfGate\Laravel\Events\WebhookReceived` and, whe
 | `envelope.deleted` | `EnvelopeDeleted` |
 | `envelope.recipient.signed` | `EnvelopeRecipientSigned` |
 | `envelope.recipient.activated` | `EnvelopeRecipientActivated` |
+| `envelope.recipient.changed` | `EnvelopeRecipientChanged` |
 | `envelope.document.completed` | `EnvelopeDocumentCompleted` |
 | `recipient.signature.enrolled` | `RecipientSignatureEnrolled` |
 | `recipient.signature.revoked` | `RecipientSignatureRevoked` |
