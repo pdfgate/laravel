@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace PdfGate\Laravel\Tests\Unit;
 
 use Illuminate\Support\Facades\Storage;
+use PdfGate\Dto\PdfGateBranding;
 use PdfGate\Dto\PdfGateDocumentMetadata;
 use PdfGate\Dto\PdfGateEnvelope;
 use PdfGate\Dto\PdfGateRecipient;
@@ -107,6 +108,98 @@ final class PdfGateManagerTest extends TestCase
             $this->transport->requests[0]->getJsonBody()
         );
         $this->assertSame(['recipientId' => 'rec_1', 'newRecipientId' => 'rec_2'], $this->transport->requests[1]->getJsonBody());
+    }
+
+    public function testFacadeForwardsBrandingMethods(): void
+    {
+        $branding = [
+            'id' => 'brd_1',
+            'name' => 'Acme Inc.',
+            'isDefault' => false,
+            'logoUrl' => 'https://api-sandbox.pdfgate.com/branding/logo/abc.png',
+            'logoWidth' => 240,
+            'logoHeight' => 60,
+            'primaryColor' => '#0055d4',
+            'createdAt' => '2026-12-27T12:00:00.000Z',
+        ];
+        $logoPath = (string) tempnam(sys_get_temp_dir(), 'logo');
+        file_put_contents($logoPath, 'png');
+
+        $this->transport->queueJson($branding, 201);
+        $this->transport->queueJson(['brandings' => [$branding]]);
+        $this->transport->queueJson($branding);
+        $this->transport->queueJson(array_diff_key($branding, ['primaryColor' => true]));
+        $this->transport->queue(new HttpResponse(204, '', []));
+
+        $created = PdfGate::createBranding([
+            'name' => 'Acme Inc.',
+            'logo' => new \CURLFile($logoPath, 'image/png', 'logo.png'),
+            'primaryColor' => '#0055d4',
+        ]);
+        $list = PdfGate::listBrandings();
+        $fetched = PdfGate::getBranding('brd_1');
+        $updated = PdfGate::updateBranding('brd_1', ['primaryColor' => null]);
+        PdfGate::deleteBranding('brd_1');
+        unlink($logoPath);
+
+        $this->assertInstanceOf(PdfGateBranding::class, $created);
+        $this->assertSame('brd_1', $created->getId());
+        $this->assertCount(1, $list);
+        $this->assertSame('#0055d4', $fetched->getPrimaryColor());
+        $this->assertNull($updated->getPrimaryColor());
+        $this->assertCount(5, $this->transport->requests);
+        $this->assertSame('POST', $this->transport->requests[0]->getMethod());
+        $this->assertSame('https://api-sandbox.pdfgate.com/branding', $this->transport->requests[0]->getUrl());
+        $this->assertSame('Acme Inc.', $this->transport->requests[0]->getMultipartBody()['name'] ?? null);
+        $this->assertSame('https://api-sandbox.pdfgate.com/brandings', $this->transport->requests[1]->getUrl());
+        $this->assertSame('https://api-sandbox.pdfgate.com/branding/brd_1', $this->transport->requests[2]->getUrl());
+        $this->assertSame('PATCH', $this->transport->requests[3]->getMethod());
+        $this->assertSame(['primaryColor' => null], $this->transport->requests[3]->getJsonBody());
+        $this->assertSame('DELETE', $this->transport->requests[4]->getMethod());
+    }
+
+    public function testFacadeForwardsBrandingRequestTextAndViewersOnAnEnvelope(): void
+    {
+        $response = [
+            'id' => 'env_1',
+            'status' => 'created',
+            'createdAt' => '2026-12-27T12:00:00.000Z',
+            'requestSubject' => 'Please sign {{documentName}}',
+            'requestNote' => 'Hi {{recipientName}}',
+            'viewers' => [['email' => 'legal@example.com', 'name' => 'Legal Team']],
+            'documents' => [],
+        ];
+        $this->transport->queueJson($response + ['brandingId' => 'brd_1'], 201);
+        $this->transport->queueJson($response, 201);
+
+        $request = [
+            'requesterName' => 'Acme Inc.',
+            'requestSubject' => 'Please sign {{documentName}}',
+            'requestNote' => 'Hi {{recipientName}}',
+            'viewers' => [['email' => 'legal@example.com', 'name' => 'Legal Team']],
+            'documents' => [
+                [
+                    'sourceDocumentId' => 'doc_1',
+                    'name' => 'Service Agreement',
+                    'recipients' => [
+                        ['email' => 'anna@example.com', 'name' => 'Anna Smith', 'requestSubject' => 'For Anna'],
+                    ],
+                ],
+            ],
+        ];
+
+        $branded = PdfGate::createEnvelope($request + ['brandingId' => 'brd_1']);
+        $plain = PdfGate::createEnvelope($request + ['brandingId' => null]);
+
+        $this->assertInstanceOf(PdfGateEnvelope::class, $branded);
+        $this->assertSame('brd_1', $branded->getBrandingId());
+        $this->assertSame('Please sign {{documentName}}', $branded->getRequestSubject());
+        $this->assertSame('legal@example.com', $branded->getViewers()[0]->getEmail());
+        $this->assertNull($plain->getBrandingId());
+        $this->assertSame($request + ['brandingId' => 'brd_1'], $this->transport->requests[0]->getJsonBody());
+        $body = $this->transport->requests[1]->getJsonBody() ?? [];
+        $this->assertArrayHasKey('brandingId', $body);
+        $this->assertNull($body['brandingId']);
     }
 
     public function testDownloadStreamsPdfAsAttachment(): void

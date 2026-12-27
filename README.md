@@ -149,6 +149,51 @@ $envelope = PdfGate::changeEnvelopeRecipient($envelope->getId(), [
 
 Without `documentIds` the change applies to every document of the envelope that the recipient has not signed. The change applies to all of the documents or to none. An embedded recipient stays embedded, and embed links created before the change stop working, so always create a new link with `createEmbedLink()` and the `recipientId` of the new recipient. Each changed document triggers the `envelope.recipient.changed` webhook event, dispatched as `EnvelopeRecipientChanged` with `sourceDocumentId`, `newRecipientId` and `previousRecipientId` in the payload data.
 
+### Set the email subject and message, and add viewers
+
+The signature request email can carry your own subject and message. Set `requestSubject` and `requestNote` on the envelope for every recipient, or on a recipient for that recipient only. A value on a recipient overrides the envelope's value and the default subject or text.
+
+```php
+$envelope = PdfGate::createEnvelope([
+    'requesterName' => 'Acme Inc.',
+    'requestSubject' => 'Please sign {{documentName}}',
+    'requestNote' => "Hi {{recipientName}},\n{{requesterName}} asks you to sign before Friday.",
+    'viewers' => [
+        ['email' => 'legal@example.com', 'name' => 'Legal Team'],
+    ],
+    'documents' => [
+        [
+            'sourceDocumentId' => $document->getId(),
+            'name' => 'Service Agreement',
+            'recipients' => [
+                ['email' => 'anna@example.com', 'name' => 'Anna Smith'],
+            ],
+        ],
+    ],
+]);
+```
+
+The placeholders `{{documentName}}`, `{{recipientName}}` and `{{requesterName}}` are replaced with the real values when the email is sent. `viewers` are up to 10 people who do not sign. Each viewer gets an email when a document of the envelope is completed, with a link to the signed documents and their audit logs.
+
+### Branding
+
+A branding is a logo and an optional colour. An envelope with a branding shows them in its signing emails, on its signing page and in its audit log, in place of the PDFGate logo and colours.
+
+```php
+$branding = PdfGate::createBranding([
+    'name' => 'Acme Inc.',
+    'logo' => new \CURLFile(storage_path('app/logo.png'), 'image/png', 'logo.png'),
+    'primaryColor' => '#0055d4', // optional
+]);
+
+$brandings = PdfGate::listBrandings();
+$branding = PdfGate::getBranding($branding->getId());
+$branding = PdfGate::updateBranding($branding->getId(), ['name' => 'Acme', 'primaryColor' => null]); // null removes the colour
+PdfGate::deleteBranding($branding->getId());
+```
+
+Pass `'brandingId' => $branding->getId()` to `createEnvelope()` to use it on an envelope. An envelope created without a `brandingId` uses the default branding of the account, and `'brandingId' => null` creates an envelope with no branding.
+
 ### Dependency injection
 
 The SDK client is bound as a singleton, so you can inject it instead of using the facade:
