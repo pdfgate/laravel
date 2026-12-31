@@ -194,6 +194,43 @@ PdfGate::deleteBranding($branding->getId());
 
 Pass `'brandingId' => $branding->getId()` to `createEnvelope()` to use it on an envelope. An envelope created without a `brandingId` uses the default branding of the account, and `'brandingId' => null` creates an envelope with no branding.
 
+### Signing templates
+
+A signing template holds one or more documents with their fillable fields and roles, and is sent for signing more than once. You create the template once from stored documents and create an envelope from it for each set of recipients.
+
+```php
+$template = PdfGate::createSigningTemplate([
+    'name' => 'Employment contract',
+    'documents' => [
+        ['sourceDocumentId' => $document->getId(), 'name' => 'Contract'],
+    ],
+]);
+
+$templateDocument = $template->getDocuments()[0];
+
+$envelope = PdfGate::createSigningTemplateEnvelope($template->getId(), [
+    'requesterName' => 'Acme Inc.',
+    'documents' => [
+        [
+            'documentId' => $templateDocument->getDocumentId(),
+            'recipients' => [
+                ['role' => 'employee', 'email' => 'anna@example.com', 'name' => 'Anna Smith'],
+                ['role' => 'manager', 'email' => 'john@example.com', 'name' => 'John Doe'],
+            ],
+        ],
+    ],
+]);
+
+PdfGate::sendEnvelope($envelope->getId());
+
+$list = PdfGate::listSigningTemplates(['page' => 1, 'limit' => 20]);
+$template = PdfGate::getSigningTemplate($template->getId());
+$template = PdfGate::updateSigningTemplate($template->getId(), ['name' => 'Employment contract 2026']);
+PdfGate::deleteSigningTemplate($template->getId());
+```
+
+The source document must be a stored document with fillable fields, and the roles of a template document come from the `role` of its fields. `createSigningTemplateEnvelope()` takes the payload of `createEnvelope()`, with each document named by the `documentId` it has in the template. The request must include every document of the template, and every role needs exactly one recipient. The envelope is created and not sent, and its `getTemplate()` holds the ID of the template and the version it had when the envelope was created.
+
 ### Dependency injection
 
 The SDK client is bound as a singleton, so you can inject it instead of using the facade:

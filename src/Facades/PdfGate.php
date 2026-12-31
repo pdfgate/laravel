@@ -21,6 +21,10 @@ use PdfGate\Laravel\PdfGateManager;
  * @phpstan-import-type ChangeEnvelopeRecipientRequestPayload from \PdfGate\Type\Types
  * @phpstan-import-type CreateBrandingRequestPayload from \PdfGate\Type\Types
  * @phpstan-import-type UpdateBrandingRequestPayload from \PdfGate\Type\Types
+ * @phpstan-import-type CreateSigningTemplateRequestPayload from \PdfGate\Type\Types
+ * @phpstan-import-type ListSigningTemplatesQueryPayload from \PdfGate\Type\Types
+ * @phpstan-import-type UpdateSigningTemplateRequestPayload from \PdfGate\Type\Types
+ * @phpstan-import-type CreateSigningTemplateEnvelopeRequestPayload from \PdfGate\Type\Types
  * @phpstan-import-type CreateRecipientRequestPayload from \PdfGate\Type\Types
  * @phpstan-import-type UpdateRecipientRequestPayload from \PdfGate\Type\Types
  * @phpstan-import-type AddFormFieldsRequestPayload from \PdfGate\Type\Types
@@ -53,6 +57,12 @@ use PdfGate\Laravel\PdfGateManager;
  * @method static \PdfGate\Dto\PdfGateBranding getBranding(string $brandingId)
  * @method static \PdfGate\Dto\PdfGateBranding updateBranding(string $brandingId, UpdateBrandingRequestPayload $request)
  * @method static void deleteBranding(string $brandingId)
+ * @method static \PdfGate\Dto\PdfGateSigningTemplate createSigningTemplate(CreateSigningTemplateRequestPayload $request)
+ * @method static \PdfGate\Dto\ListSigningTemplatesResponse listSigningTemplates(ListSigningTemplatesQueryPayload $query = [])
+ * @method static \PdfGate\Dto\PdfGateSigningTemplate getSigningTemplate(string $signingTemplateId)
+ * @method static \PdfGate\Dto\PdfGateSigningTemplate updateSigningTemplate(string $signingTemplateId, UpdateSigningTemplateRequestPayload $request)
+ * @method static void deleteSigningTemplate(string $signingTemplateId)
+ * @method static \PdfGate\Dto\PdfGateEnvelope createSigningTemplateEnvelope(string $signingTemplateId, CreateSigningTemplateEnvelopeRequestPayload $request)
  * @method static \PdfGate\Dto\PdfGateRecipient createRecipient(CreateRecipientRequestPayload $request)
  * @method static list<\PdfGate\Dto\PdfGateRecipient> listRecipients(string $email)
  * @method static \PdfGate\Dto\PdfGateRecipient getRecipient(string $recipientId)

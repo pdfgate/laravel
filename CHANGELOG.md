@@ -16,12 +16,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Branding: the facade forwards `createBranding()`, `listBrandings()`, `getBranding()`, `updateBranding()` and `deleteBranding()`, and an envelope accepts `brandingId` (PHP SDK 1.6).
 - Email subject and message: an envelope and an envelope recipient accept `requestSubject` and `requestNote` for the signature request email.
 - Viewers: an envelope accepts `viewers`, people who do not sign and receive the signed documents by email.
+- Signing templates: the facade forwards `createSigningTemplate()`, `listSigningTemplates()`, `getSigningTemplate()`, `updateSigningTemplate()`, `deleteSigningTemplate()` and `createSigningTemplateEnvelope()`, and an envelope created from a signing template has `getTemplate()` (PHP SDK 1.7).
 
 ### Changed
 
 - Requires `pdfgate/pdfgate-sdk-php` 1.4 or later.
 - Requires `pdfgate/pdfgate-sdk-php` 1.5 or later.
 - Requires `pdfgate/pdfgate-sdk-php` 1.6 or later.
+- Requires `pdfgate/pdfgate-sdk-php` 1.7 or later.
 
 ## [1.0.0] - 2026-10-28
 
